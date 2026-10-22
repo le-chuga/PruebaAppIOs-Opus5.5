@@ -1,0 +1,65 @@
+name: Compilar IPA
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Elegir Xcode 26
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "Usando $XC"
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
+      - name: Instalar XcodeGen
+        run: brew install xcodegen
+
+      - name: Generar el proyecto de Xcode
+        run: |
+          PROJ=$(find . -name project.yml -not -path './.git/*' | head -1)
+          if [ -z "$PROJ" ]; then echo "No se encuentra project.yml en el repositorio"; exit 1; fi
+          DIR=$(dirname "$PROJ")
+          echo "Proyecto en: $DIR"
+          echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
+          cd "$DIR"
+          xcodegen generate
+
+      - name: Compilar (sin firmar)
+        run: |
+          set -o pipefail
+          cd "$PROJECT_DIR"
+          xcodebuild build \
+            -project ApuntesIA.xcodeproj \
+            -scheme ApuntesIA \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee "$GITHUB_WORKSPACE/xcodebuild.log"
+
+      - name: Crear el .ipa
+        run: |
+          cd "$PROJECT_DIR"
+          mkdir -p Payload "$GITHUB_WORKSPACE/out"
+          cp -R build/Build/Products/Release-iphoneos/ApuntesIA.app Payload/
+          zip -qr "$GITHUB_WORKSPACE/out/ApuntesIA.ipa" Payload
+
+      - name: Subir el .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: ApuntesIA-ipa
+          path: out/ApuntesIA.ipa
+
+      - name: Subir el registro de compilación (si falla)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: registro-compilacion
+          path: xcodebuild.log
