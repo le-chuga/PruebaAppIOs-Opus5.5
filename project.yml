@@ -1,0 +1,40 @@
+name: ApuntesIA
+options:
+  bundleIdPrefix: com.tuempresa
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+
+targets:
+  ApuntesIA:
+    type: application
+    platform: iOS
+    sources:
+      - path: ApuntesIA
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tuempresa.apuntesia
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+    entitlements:
+      path: ApuntesIA/ApuntesIA.entitlements
+      properties:
+        # Todos los archivos de la app quedan cifrados con la clave del código del iPhone
+        com.apple.developer.default-data-protection: NSFileProtectionComplete
+    info:
+      path: ApuntesIA/Info.plist
+      properties:
+        CFBundleDisplayName: ApuntesIA
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [audio]
+        ITSAppUsesNonExemptEncryption: false
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: false
+        NSMicrophoneUsageDescription: "ApuntesIA graba tus clases para generar apuntes. El audio se guarda cifrado solo en este iPhone."
+        NSSpeechRecognitionUsageDescription: "La transcripción se hace en el propio iPhone; el audio nunca se envía a ningún servidor."
+        NSFaceIDUsageDescription: "Usa Face ID para que solo tú puedas abrir tus apuntes."
