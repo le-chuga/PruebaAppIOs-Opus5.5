@@ -61,6 +61,7 @@ enum AlmacenSeguro {
     // MARK: Audio
 
     static func nuevaURLAudio() -> (nombre: String, url: URL) {
+        prepararDirectorios()   // por si el directorio no existe todavía
         let nombre = "\(UUID().uuidString).m4a"
         return (nombre, directorioAudio.appending(path: nombre))
     }
