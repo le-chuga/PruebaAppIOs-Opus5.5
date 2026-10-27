@@ -1,5 +1,7 @@
 import SwiftUI
 import SwiftData
+import AVFoundation
+import Speech
 
 struct AjustesView: View {
     @Environment(\.modelContext) private var contexto
@@ -9,6 +11,27 @@ struct AjustesView: View {
     @State private var copiaICloud = AlmacenSeguro.incluirEnCopia
     @State private var confirmarBorrarTodo = false
     @State private var borrado = false
+    @State private var probandoIA = false
+    @State private var resultadoIA: String?
+
+    private var estadoMicrofono: String {
+        switch AVAudioApplication.shared.recordPermission {
+        case .granted: "Permitido"
+        case .denied: "Denegado (actívalo en Ajustes del iPhone)"
+        case .undetermined: "Sin preguntar todavía"
+        @unknown default: "Desconocido"
+        }
+    }
+
+    private var estadoVoz: String {
+        switch SFSpeechRecognizer.authorizationStatus() {
+        case .authorized: "Permitido"
+        case .denied: "Denegado (actívalo en Ajustes del iPhone)"
+        case .restricted: "Restringido"
+        case .notDetermined: "Sin preguntar todavía"
+        @unknown default: "Desconocido"
+        }
+    }
 
     var body: some View {
         @Bindable var bloqueo = bloqueo
@@ -31,6 +54,31 @@ struct AjustesView: View {
                         Text(d.ok ? "Disponible" : "No disponible").foregroundStyle(d.ok ? .green : .orange)
                     }
                     if !d.ok { Text(d.motivo).font(.footnote).foregroundStyle(.secondary) }
+                }
+
+                Section {
+                    LabeledContent("Micrófono", value: estadoMicrofono)
+                    LabeledContent("Reconocimiento de voz", value: estadoVoz)
+                    LabeledContent("Idioma del iPhone", value: Locale.current.identifier)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Estado técnico de la IA").font(.caption).foregroundStyle(.secondary)
+                        Text(GeneradorApuntes.estadoTecnico).font(.caption.monospaced()).textSelection(.enabled)
+                    }
+                    Button(probandoIA ? "Probando…" : "Probar la IA") {
+                        probandoIA = true
+                        Task {
+                            resultadoIA = await GeneradorApuntes.probar()
+                            probandoIA = false
+                        }
+                    }
+                    .disabled(probandoIA)
+                    if let resultadoIA {
+                        Text(resultadoIA).font(.callout).textSelection(.enabled)
+                    }
+                } header: {
+                    Text("Diagnóstico")
+                } footer: {
+                    Text("Si algo falla, haz una captura de esta sección y compártela.")
                 }
 
                 Section("Cómo se protegen tus datos") {
