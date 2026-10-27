@@ -68,6 +68,38 @@ enum GeneradorApuntes {
         }
     }
 
+    /// Estado técnico exacto del modelo, para la pantalla de diagnóstico.
+    static var estadoTecnico: String { String(describing: SystemLanguageModel.default.availability) }
+
+    /// Prueba mínima de la IA: devuelve la respuesta o el error exacto.
+    static func probar() async -> String {
+        do {
+            try comprobar()
+            let sesion = LanguageModelSession(instructions: "Responde en español en una sola frase.")
+            let r = try await sesion.respond(to: "Di hola y confirma que funcionas.")
+            return "✅ " + r.content
+        } catch {
+            return "❌ " + describir(error)
+        }
+    }
+
+    /// Traduce los errores del modelo a mensajes comprensibles.
+    static func describir(_ error: Error) -> String {
+        if let e = error as? LanguageModelSession.GenerationError {
+            switch e {
+            case .unsupportedLanguageOrLocale:
+                return "Apple Intelligence no admite el idioma configurado. Pon el iPhone y Siri en español (España) o inglés."
+            case .assetsUnavailable:
+                return "El modelo de Apple Intelligence no está descargado todavía. Conecta el iPhone a Wi‑Fi y a la corriente y espera un rato."
+            case .rateLimited:
+                return "El sistema ha limitado las peticiones. Deja la app abierta en primer plano y vuelve a intentarlo."
+            default:
+                return "Error de Apple Intelligence: \(String(describing: e))"
+            }
+        }
+        return error.localizedDescription
+    }
+
     private static func comprobar() throws {
         let d = disponibilidad
         guard d.ok else { throw Fallo.noDisponible(d.motivo) }

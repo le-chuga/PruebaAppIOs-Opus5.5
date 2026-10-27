@@ -39,7 +39,7 @@ final class Grabadora {
         }
         do {
             let sesion = AVAudioSession.sharedInstance()
-            try sesion.setCategory(.record, mode: .spokenAudio)
+            try sesion.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
             try sesion.setActive(true)
 
             let (nombre, url) = AlmacenSeguro.nuevaURLAudio()
@@ -51,7 +51,10 @@ final class Grabadora {
             ]
             let r = try AVAudioRecorder(url: url, settings: ajustes)
             r.isMeteringEnabled = true
-            guard r.record() else { throw NSError(domain: "Grabadora", code: 1) }
+            guard r.record() else {
+                throw NSError(domain: "Grabadora", code: 1,
+                              userInfo: [NSLocalizedDescriptionKey: "El micrófono no ha empezado a grabar"])
+            }
 
             recorder = r
             nombreArchivo = nombre
@@ -61,7 +64,7 @@ final class Grabadora {
             iniciarTemporizador()
             observarInterrupciones()
         } catch {
-            self.error = "No se pudo iniciar la grabación."
+            self.error = "No se pudo iniciar la grabación: \(error.localizedDescription)"
             limpiar()
         }
     }

@@ -58,7 +58,7 @@ final class ProcesadorSesiones {
             try? contexto.save()
         } catch {
             sesion.estado = .error
-            sesion.mensajeError = error.localizedDescription
+            sesion.mensajeError = GeneradorApuntes.describir(error)
             try? contexto.save()
         }
     }
@@ -79,7 +79,7 @@ final class ProcesadorSesiones {
             contexto.insert(nuevo)
             try? contexto.save()
         } catch {
-            self.error = error.localizedDescription
+            self.error = GeneradorApuntes.describir(error)
         }
     }
 
